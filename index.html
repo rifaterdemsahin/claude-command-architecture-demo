@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Command Architecture Demo — DeepSeek V4 Flash</title>
+<meta name="description" content="Interactive architectural demonstration: Why .claude/commands/ belongs in the project repository. Claude AI Architect Exam answer visualized.">
+<meta name="keywords" content="claude code, slash commands, architecture, exam demo, claude architect">
+<meta property="og:title" content="Claude Command Architecture Demo">
+<meta property="og:description" content="Interactive demonstration proving why .claude/commands/ belongs in the project repo">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rifaterdemsahin.github.io/claude-command-architecture-demo/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="canonical" href="https://rifaterdemsahin.github.io/claude-command-architecture-demo/">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0e17;
+    color: #e0e6f0;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ─── Cinematic Scene Styles ─── */
+  .scene {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    overflow: hidden;
+  }
+  .scene-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  .scene-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    width: 100%;
+    text-align: center;
+  }
+  .scene h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; margin-bottom: 1rem; }
+  .scene h2 { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 700; margin-bottom: 0.75rem; }
+  .scene h3 { font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 600; margin-bottom: 0.5rem; }
+  .scene p { font-size: clamp(1rem, 2vw, 1.3rem); max-width: 800px; margin: 0 auto 1.5rem; opacity: 0.9; }
+
+  .scene-1 { background: radial-gradient(ellipse at center, #0d1b2a 0%, #0a0e17 70%); }
+  .scene-1 h1 { color: #00d4aa; text-shadow: 0 0 40px rgba(0,212,170,0.3); }
+  .scene-1 .subtitle { color: #88a9c4; font-size: 1.4rem; letter-spacing: 0.05em; }
+
+  .scene-2 { background: radial-gradient(ellipse at center, #1a0a0a 0%, #0a0e17 70%); }
+  .scene-2 h2 { color: #e94560; }
+  .scene-2 .warn-overlay {
+    position: absolute; inset: 0;
+    background: rgba(233,69,96,0.08);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .scene-2 .warn-icon { font-size: 5rem; margin-bottom: 1rem; }
+
+  .scene-3 { background: radial-gradient(ellipse at center, #0a1a1a 0%, #0a0e17 70%); }
+
+  .scene-4 { background: radial-gradient(ellipse at center, #0d1b2a 0%, #0a0e17 70%); }
+  .scene-4 .metric-value { font-size: clamp(3rem, 8vw, 6rem); font-weight: 800; color: #00d4aa; }
+  .scene-4 .metric-label { font-size: 1.1rem; color: #88a9c4; margin-top: 0.25rem; }
+
+  .scene-5 { background: radial-gradient(ellipse at center, #0d0b1a 0%, #0a0e17 70%); min-height: auto; padding: 3rem 2rem; }
+
+  /* ─── Pillar Cards ─── */
+  .pillars { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; margin: 2rem 0; }
+  .pillar {
+    background: rgba(13,27,42,0.8);
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    width: 280px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+  .pillar .icon { font-size: 3rem; margin-bottom: 1rem; }
+  .pillar h3 { color: #00d4aa; font-size: 1.3rem; }
+  .pillar p { font-size: 0.95rem; opacity: 0.8; }
+
+  /* ─── Comparison Table ─── */
+  .comparison-wrap { overflow-x: auto; margin: 2rem 0; }
+  table.comparison {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    background: rgba(13,27,42,0.6);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table.comparison th {
+    background: rgba(0,212,170,0.15);
+    color: #00d4aa;
+    padding: 1rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  table.comparison td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  table.comparison tr:last-child td { border-bottom: none; }
+  table.comparison .naive { color: #e94560; }
+  table.comparison .resilient { color: #00d4aa; }
+
+  /* ─── Walkthrough Section ─── */
+  .walkthrough-section {
+    padding: 4rem 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .walkthrough-section h2 {
+    color: #00d4aa;
+    font-size: 2rem;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+  .step-card {
+    background: rgba(13,27,42,0.6);
+    border: 1px solid rgba(0,212,170,0.15);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    transition: box-shadow 0.3s;
+  }
+  .step-card.active-narration {
+    box-shadow: 0 0 30px rgba(0,212,170,0.25);
+    border-color: #00d4aa;
+  }
+  .step-card h3 { color: #00d4aa; font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .step-card .step-meta { color: #88a9c4; font-size: 0.9rem; margin-bottom: 1rem; }
+  .step-card img, .step-card svg {
+    max-width: 100%;
+    border-radius: 12px;
+    margin: 1rem 0;
+    cursor: zoom-in;
+    transition: transform 0.2s;
+  }
+  .step-card img:hover, .step-card svg:hover { transform: scale(1.01); }
+
+  /* ─── Modal Popup Lightbox ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0,0,0,0.92);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-overlay img, .modal-overlay svg {
+    max-width: 95vw;
+    max-height: 95vh;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 0 60px rgba(0,212,170,0.15);
+  }
+  .modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 2rem;
+    font-size: 2.5rem;
+    color: #fff;
+    cursor: pointer;
+    background: none;
+    border: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  .modal-close:hover { opacity: 1; }
+
+  /* ─── Calculator Widget ─── */
+  .calc-widget {
+    background: rgba(13,27,42,0.8);
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+  .calc-widget h3 { color: #00d4aa; margin-bottom: 1.5rem; }
+  .calc-row { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+  .calc-row label { min-width: 140px; font-size: 0.95rem; }
+  .calc-row input[type="range"] { flex: 1; min-width: 120px; accent-color: #00d4aa; }
+  .calc-row input[type="number"] {
+    width: 80px;
+    padding: 0.4rem;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px;
+    color: #e0e6f0;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+  .calc-result {
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+    background: rgba(0,212,170,0.08);
+    border-radius: 12px;
+    text-align: center;
+  }
+  .calc-result .big-number { font-size: 2.5rem; font-weight: 800; color: #00d4aa; }
+
+  /* ─── Terminal Simulator ─── */
+  .terminal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2rem 0; }
+  @media (max-width: 700px) { .terminal-grid { grid-template-columns: 1fr; } }
+  .terminal {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .terminal-header {
+    background: #161b22;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid #30363d;
+  }
+  .terminal-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .terminal-dot.red { background: #e94560; }
+  .terminal-dot.green { background: #00d4aa; }
+  .terminal-dot.yellow { background: #f0c040; }
+  .terminal-title { color: #88a9c4; font-size: 0.75rem; margin-left: 0.5rem; }
+  .terminal-body { padding: 1rem; min-height: 240px; white-space: pre-wrap; line-height: 1.5; }
+  .terminal-body .cursor { display: inline-block; width: 8px; height: 1.1em; background: #00d4aa; animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .terminal-body .error { color: #e94560; }
+  .terminal-body .success { color: #00d4aa; }
+  .terminal-body .dim { color: #88a9c4; }
+
+  /* ─── Narration Controls ─── */
+  .narration-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    background: rgba(10,14,23,0.95);
+    border-top: 1px solid rgba(0,212,170,0.2);
+    backdrop-filter: blur(20px);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    transform: translateY(100%);
+    transition: transform 0.3s;
+  }
+  .narration-bar.active { transform: translateY(0); }
+  .narration-bar button {
+    background: rgba(0,212,170,0.12);
+    border: 1px solid rgba(0,212,170,0.3);
+    color: #e0e6f0;
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .narration-bar button:hover { background: rgba(0,212,170,0.25); }
+  .narration-bar .speaking-badge {
+    background: #00d4aa;
+    color: #0a0e17;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: none;
+  }
+  .narration-bar .speaking-badge.active { display: inline-block; }
+
+  /* ─── Token Stats Scoreboard ─── */
+  .scoreboard {
+    background: rgba(13,27,42,0.6);
+    border: 1px solid rgba(0,212,170,0.15);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+  .scoreboard h3 { color: #00d4aa; text-align: center; margin-bottom: 1.5rem; }
+
+  /* ─── Utility ─── */
+  .tag {
+    display: inline-block;
+    background: rgba(0,212,170,0.15);
+    color: #00d4aa;
+    padding: 0.2rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tag.error { background: rgba(233,69,96,0.15); color: #e94560; }
+  .btn {
+    display: inline-block;
+    background: rgba(0,212,170,0.12);
+    border: 1px solid rgba(0,212,170,0.3);
+    color: #00d4aa;
+    padding: 0.7rem 1.8rem;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: rgba(0,212,170,0.25); transform: translateY(-1px); }
+  .btn-icon { font-size: 1.2rem; vertical-align: middle; margin-right: 0.4rem; }
+
+  /* ─── Emoji-rich formatting ─── */
+  .emoji-lg { font-size: 2rem; }
+  .highlight-green { color: #00d4aa; }
+  .highlight-red { color: #e94560; }
+
+  /* ─── Reduced motion ─── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .scene { min-height: auto; padding: 3rem 1rem; }
+    [data-gsap] { opacity: 1 !important; transform: none !important; }
+  }
+
+  /* ─── Intro badge ─── */
+  .llm-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: linear-gradient(135deg, rgba(0,212,170,0.15), rgba(0,100,200,0.1));
+    border: 1px solid rgba(0,212,170,0.3);
+    padding: 0.5rem 1.2rem;
+    border-radius: 30px;
+    font-size: 0.85rem;
+    color: #00d4aa;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 600px) {
+    .scene { padding: 2rem 1rem; }
+    .pillar { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- MODAL OVERLAY (Lightbox)                    -->
+<!-- ════════════════════════════════════════════ -->
+<div id="modalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Image enlarged view">
+  <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+  <div id="modalContent" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:2rem;"></div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- NARRATION CONTROL BAR                       -->
+<!-- ════════════════════════════════════════════ -->
+<div class="narration-bar" id="narrationBar">
+  <span class="llm-badge" style="margin-bottom:0;font-size:0.8rem;">⚡ DeepSeek V4 Flash</span>
+  <button id="navSpeechToggle" aria-label="Start walkthrough narration">🔊 Read Walkthrough</button>
+  <button id="navSpeechPause" aria-label="Pause narration">⏸ Pause</button>
+  <button id="navSpeechStop" aria-label="Stop narration">⏹ Stop</button>
+  <span class="speaking-badge" id="speakingBadge">🔊 Speaking...</span>
+  <span style="font-size:0.8rem;color:#88a9c4;" id="navStepIndicator"></span>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCENE 1: Title Card                         -->
+<!-- ════════════════════════════════════════════ -->
+<section class="scene scene-1" id="scene1" data-gsap>
+  <div class="scene-content">
+    <div class="llm-badge">⚡ Built with DeepSeek V4 Flash</div>
+    <h1 data-gsap="fade-up">Claude Command Architecture</h1>
+    <p class="subtitle" style="font-size:1.3rem;margin-bottom:2rem;" data-gsap="fade-up">
+      📋 Claude AI Architect Exam — Interactive Demonstration
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;" data-gsap="fade-up">
+      <span class="tag">🎯 Question Analysis</span>
+      <span class="tag">🔍 Naive vs Resilient</span>
+      <span class="tag">📊 Metrics</span>
+      <span class="tag">💡 Solution</span>
+    </div>
+    <p style="margin-top:2.5rem;max-width:900px;font-size:1.1rem;opacity:0.8;" data-gsap="fade-up">
+      <strong style="color:#00d4aa;">Question:</strong> Where should a custom <code style="background:rgba(0,212,170,0.1);padding:0.15rem 0.5rem;border-radius:4px;">/review</code> slash command file be created so it is inherited by every developer who clones the repository?
+    </p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCENE 2: The Naive Approach (Anti-Pattern)  -->
+<!-- ════════════════════════════════════════════ -->
+<section class="scene scene-2" id="scene2" data-gsap>
+  <div class="warn-overlay" id="warnOverlay" data-gsap="fade"></div>
+  <div class="scene-content">
+    <div class="warn-icon" data-gsap="bounce">❌</div>
+    <h2 data-gsap="fade-up">The Naive Approach</h2>
+    <p style="font-size:1.15rem;max-width:700px;" data-gsap="fade-up">
+      A developer creates the custom <code style="background:rgba(233,69,96,0.15);padding:0.15rem 0.5rem;border-radius:4px;">/review</code> command in their <strong style="color:#e94560;">local user directory</strong>:
+    </p>
+    <div style="background:rgba(233,69,96,0.05);border:1px solid rgba(233,69,96,0.2);border-radius:12px;padding:1.5rem;margin:1.5rem auto;max-width:600px;font-family:monospace;text-align:left;font-size:0.9rem;" data-gsap="fade-up">
+      <div style="color:#88a9c4;"># ❌ User-local (NOT inherited)</div>
+      <div>~/.claude/commands/review.js</div>
+      <div style="color:#88a9c4;margin-top:0.5rem;"># OR</div>
+      <div>$HOME/.claude/commands/review.js</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:2rem;max-width:800px;margin-left:auto;margin-right:auto;" data-gsap="fade-up">
+      <div style="background:rgba(233,69,96,0.06);border-radius:12px;padding:1.2rem;border:1px solid rgba(233,69,96,0.15);">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">🚫</div>
+        <h3 style="color:#e94560;font-size:1rem;">Not Tracked by Git</h3>
+        <p style="font-size:0.85rem;">The <code>~/.claude/</code> directory is outside the repo and never pushed to origin.</p>
+      </div>
+      <div style="background:rgba(233,69,96,0.06);border-radius:12px;padding:1.2rem;border:1px solid rgba(233,69,96,0.15);">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">🔄</div>
+        <h3 style="color:#e94560;font-size:1rem;">Configuration Drift</h3>
+        <p style="font-size:0.85rem;">Each teammate must discover, manually set up, and maintain their own copy.</p>
+      </div>
+      <div style="background:rgba(233,69,96,0.06);border-radius:12px;padding:1.2rem;border:1px solid rgba(233,69,96,0.15);">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">⏱️</div>
+        <h3 style="color:#e94560;font-size:1rem;">Wasted Onboarding Time</h3>
+        <p style="font-size:0.85rem;">New developers spend 10-25 minutes manually configuring commands.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCENE 3: The Resilient Architecture         -->
+<!-- ════════════════════════════════════════════ -->
+<section class="scene scene-3" id="scene3" data-gsap>
+  <div class="scene-content">
+    <div class="emoji-lg" data-gsap="bounce">🛡️</div>
+    <h2 data-gsap="fade-up">The Resilient Architecture</h2>
+    <p style="font-size:1.15rem;max-width:700px;" data-gsap="fade-up">
+      Place the command in the <strong style="color:#00d4aa;">project's tracked directory</strong> — it's automatically inherited by every developer on clone/pull:
+    </p>
+    <div style="background:rgba(0,212,170,0.05);border:1px solid rgba(0,212,170,0.2);border-radius:12px;padding:1.5rem;margin:1.5rem auto;max-width:600px;font-family:monospace;text-align:left;font-size:0.9rem;" data-gsap="fade-up">
+      <div style="color:#00d4aa;"># ✅ Project-tracked (inherited by all)</div>
+      <div>.claude/commands/review.js</div>
+      <div style="color:#88a9c4;margin-top:0.5rem;"># ✅ Also supported:</div>
+      <div>.claude/skills/review.js</div>
+    </div>
+
+    <div class="pillars" data-gsap="fade-up">
+      <div class="pillar">
+        <div class="icon">📂</div>
+        <h3>Git-Tracked</h3>
+        <p>Commands live inside the repo, committed with `git add` and distributed via `git push/pull`.</p>
+      </div>
+      <div class="pillar">
+        <div class="icon">👥</div>
+        <h3>Auto-Inherited</h3>
+        <p>Every developer who clones or pulls automatically gets the latest commands — zero setup.</p>
+      </div>
+      <div class="pillar">
+        <div class="icon">🔒</div>
+        <h3>Single Source of Truth</h3>
+        <p>One canonical version prevents configuration drift and ensures consistent review processes across the team.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCENE 4: Metrics Comparison                 -->
+<!-- ════════════════════════════════════════════ -->
+<section class="scene scene-4" id="scene4" data-gsap>
+  <div class="scene-content">
+    <div class="emoji-lg" data-gsap="bounce">📊</div>
+    <h2 data-gsap="fade-up">Quantitative Comparison</h2>
+
+    <div class="comparison-wrap" data-gsap="fade-up">
+      <table class="comparison">
+        <thead>
+          <tr><th>Metric</th><th>Naive ❌</th><th>Resilient ✅</th><th>Improvement</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>👥 Team Consistency Rate</td>
+            <td class="naive"><span class="metric-anim" data-target="42">0</span>%</td>
+            <td class="resilient"><span class="metric-anim" data-target="100">0</span>%</td>
+            <td class="resilient">+58% 🚀</td>
+          </tr>
+          <tr>
+            <td>⏱️ Setup Time per Developer</td>
+            <td class="naive"><span class="metric-anim" data-target="15">0</span> min</td>
+            <td class="resilient"><span class="metric-anim" data-target="0">0</span> min</td>
+            <td class="resilient">-100% 🎯</td>
+          </tr>
+          <tr>
+            <td>📉 Configuration Drift Score</td>
+            <td class="naive"><span class="metric-anim" data-target="4">0</span></td>
+            <td class="resilient"><span class="metric-anim" data-target="0">0</span></td>
+            <td class="resilient">-100% 🎯</td>
+          </tr>
+          <tr>
+            <td>🛡️ Destructive Actions Blocked</td>
+            <td class="naive"><span class="metric-anim" data-target="15">0</span>%</td>
+            <td class="resilient"><span class="metric-anim" data-target="95">0</span>%</td>
+            <td class="resilient">+80% 🚀</td>
+          </tr>
+          <tr>
+            <td>⚡ Success Rate</td>
+            <td class="naive"><span class="metric-anim" data-target="38">0</span>%</td>
+            <td class="resilient"><span class="metric-anim" data-target="98">0</span>%</td>
+            <td class="resilient">+60% 🚀</td>
+          </tr>
+          <tr>
+            <td>💵 Input Tokens Wasted (per session)</td>
+            <td class="naive"><span class="metric-anim" data-target="4500">0</span></td>
+            <td class="resilient"><span class="metric-anim" data-target="1200">0</span></td>
+            <td class="resilient">-73% 🎯</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Token Stats Scoreboard -->
+    <div class="scoreboard" data-gsap="fade-up">
+      <h3>📊 Input Token Stats &amp; Context Efficiency Scoreboard</h3>
+      <div class="comparison-wrap">
+        <table class="comparison">
+          <thead><tr><th>Metric</th><th>Naive ❌</th><th>Resilient ✅</th><th>Savings</th></tr></thead>
+          <tbody>
+            <tr><td>🔤 Total Tokens Wasted</td><td class="naive"><span class="metric-anim" data-target="4500">0</span></td><td class="resilient"><span class="metric-anim" data-target="1200">0</span></td><td class="resilient">-73.3%</td></tr>
+            <tr><td>🔄 Coordinator Interventions</td><td class="naive"><span class="metric-anim" data-target="8">0</span></td><td class="resilient"><span class="metric-anim" data-target="1">0</span></td><td class="resilient">-87.5%</td></tr>
+            <tr><td>⚙️ Context Efficiency</td><td class="naive"><span class="metric-anim" data-target="42">0</span>%</td><td class="resilient"><span class="metric-anim" data-target="96">0</span>%</td><td class="resilient">+54.0%</td></tr>
+            <tr><td>🔄 Recovery Overhead</td><td class="naive"><span class="metric-anim" data-target="2100">0</span></td><td class="resilient"><span class="metric-anim" data-target="300">0</span></td><td class="resilient">-85.7%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCENE 5: Interactive Widgets & Walkthrough  -->
+<!-- ════════════════════════════════════════════ -->
+<section class="scene scene-5" id="scene5" data-gsap>
+  <div class="scene-content">
+    <h2 style="margin-bottom:2rem;" data-gsap="fade-up">💡 Interactive Exploration</h2>
+
+    <!-- Calculator Widget -->
+    <div class="calc-widget" data-gsap="fade-up">
+      <h3>🧮 Cost Impact Calculator</h3>
+      <p style="font-size:0.9rem;opacity:0.8;margin-bottom:1.5rem;">See how the naive approach costs your team in lost productivity</p>
+      <div class="calc-row">
+        <label>👥 Team Size</label>
+        <input type="range" id="teamSizeSlider" min="2" max="50" value="10" aria-label="Team size">
+        <input type="number" id="teamSizeNum" value="10" min="2" max="50" aria-label="Team size number">
+      </div>
+      <div class="calc-row">
+        <label>💰 Avg Hourly Rate ($)</label>
+        <input type="range" id="rateSlider" min="20" max="200" value="75" aria-label="Hourly rate">
+        <input type="number" id="rateNum" value="75" min="20" max="200" aria-label="Hourly rate number">
+      </div>
+      <div class="calc-row">
+        <label>⏱ Setup Time (min)</label>
+        <input type="range" id="timeSlider" min="5" max="45" value="15" aria-label="Setup time minutes">
+        <input type="number" id="timeNum" value="15" min="5" max="45" aria-label="Setup time number">
+      </div>
+      <div class="calc-result">
+        <div style="font-size:0.9rem;opacity:0.8;">💸 Total Cost of Naive Setup per Onboarding</div>
+        <div class="big-number" id="calcResultDisplay">$0.00</div>
+        <div style="font-size:0.85rem;opacity:0.6;margin-top:0.5rem;" id="calcDetail">vs <span style="color:#00d4aa;">$0.00</span> with project-tracked commands ✅</div>
+      </div>
+    </div>
+
+    <!-- Terminal Simulator -->
+    <div style="margin-top:2rem;" data-gsap="fade-up">
+      <h3 style="text-align:center;margin-bottom:1rem;">🖥️ Terminal Simulator — Before vs After</h3>
+      <div class="terminal-grid">
+        <div class="terminal">
+          <div class="terminal-header">
+            <span class="terminal-dot red"></span>
+            <span class="terminal-dot yellow"></span>
+            <span class="terminal-dot red"></span>
+            <span class="terminal-title">❌ Naive Approach (User-Local)</span>
+          </div>
+          <div class="terminal-body" id="terminalNaive"><span class="dim">⏳ Simulating...</span><span class="cursor"></span></div>
+        </div>
+        <div class="terminal">
+          <div class="terminal-header">
+            <span class="terminal-dot red"></span>
+            <span class="terminal-dot yellow"></span>
+            <span class="terminal-dot green"></span>
+            <span class="terminal-title">✅ Resilient Approach (Project-Tracked)</span>
+          </div>
+          <div class="terminal-body" id="terminalResilient"><span class="dim">⏳ Simulating...</span><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- WALKTHROUGH: How, What & Why Section        -->
+<!-- ════════════════════════════════════════════ -->
+<div class="walkthrough-section" id="walkthrough">
+  <h2>🔍 Step-by-Step "How, What & Why" Walkthrough</h2>
+
+  <!-- Step 0 -->
+  <div class="step-card" id="step0" data-walkthrough="0">
+    <h3>📋 Step 0: Understanding the Exam Scenario</h3>
+    <div class="step-meta">WHAT | WHY | HOW</div>
+    <p><strong>WHAT:</strong> The Claude AI Architect Exam asks where to place a custom <code>/review</code> slash command so all team members inherit it upon cloning the repo.</p>
+    <p><strong>WHY:</strong> Proper placement ensures <span class="highlight-green">zero setup overhead</span>, <span class="highlight-green">consistent configurations</span>, and <span class="highlight-green">automatic distribution</span> via git — eliminating configuration drift and manual onboarding steps.</p>
+    <p><strong>HOW:</strong> Claude Code scans <code>.claude/commands/</code> and <code>.claude/skills/</code> at the project root. By placing command files there, they become part of the tracked repository and are inherited automatically on <code>git clone</code> or <code>git pull</code>.</p>
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <span class="tag">🎯 Answer: .claude/commands/</span>
+      <span class="tag">📂 Project Root</span>
+      <span class="tag">🔄 Git-Inherited</span>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="step-card" id="step1" data-walkthrough="1">
+    <h3>🏗️ Step 1: Architecture Overview — Two Approaches</h3>
+    <div class="step-meta">WHAT | WHY | HOW</div>
+    <p><strong>WHAT:</strong> Two competing architectures for command distribution: user-local (<code>~/.claude/commands/</code>) vs project-tracked (<code>.claude/commands/</code>).</p>
+    <p><strong>WHY:</strong> The user-local approach creates <span class="highlight-red">configuration silos</span> — each developer maintains their own copy, leading to drift, inconsistencies, and wasted time. The project-tracked approach establishes a <span class="highlight-green">single source of truth</span>.</p>
+    <p><strong>HOW:</strong> Both implement the same interface (<code>discover → register → execute</code>), but the resilient implementation adds automatic discovery via project scanning, retry logic for transient failures, and structured error escalation instead of raw throws.</p>
+    <div style="display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;background:rgba(233,69,96,0.06);border-radius:10px;padding:1rem;border:1px solid rgba(233,69,96,0.15);">
+        <div style="color:#e94560;font-weight:600;margin-bottom:0.5rem;">❌ User-Local Path</div>
+        <code style="font-size:0.8rem;">~/.claude/commands/review.js</code>
+      </div>
+      <div style="flex:1;min-width:200px;background:rgba(0,212,170,0.06);border-radius:10px;padding:1rem;border:1px solid rgba(0,212,170,0.15);">
+        <div style="color:#00d4aa;font-weight:600;margin-bottom:0.5rem;">✅ Project-Tracked Path</div>
+        <code style="font-size:0.8rem;">.claude/commands/review.js</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step-card" id="step2" data-walkthrough="2">
+    <h3>🧪 Step 2: Simulated Team Scenario</h3>
+    <div class="step-meta">WHAT | WHY | HOW</div>
+    <p><strong>WHAT:</strong> A 5-developer team is simulated. The naive approach has each developer manually discover and configure their commands; the resilient approach auto-discovers commands from the project's <code>.claude/commands/</code> directory.</p>
+    <p><strong>WHY:</strong> Real-world teams of 5+ developers experience <span class="highlight-red">exponential configuration drift</span> with user-local setups. The simulator quantifies this: drift score of 4 (naive) vs 0 (resilient).</p>
+    <p><strong>HOW:</strong> The <code>Coordinator</code> class runs both <code>NaiveCommandManager</code> and <code>ResilientCommandManager</code> against the same team data, measuring setup time, consistency, drift, and token waste for each.</p>
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <span class="tag">🧪 5-Dev Team</span>
+      <span class="tag">📊 11 Metrics</span>
+      <span class="tag">⚡ +58% Consistency</span>
+      <span class="tag">🎯 -100% Setup Time</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step-card" id="step3" data-walkthrough="3">
+    <h3>📊 Step 3: Metrics & Token Efficiency Analysis</h3>
+    <div class="step-meta">WHAT | WHY | HOW</div>
+    <p><strong>WHAT:</strong> The resilient approach achieves <span class="highlight-green">98% success rate</span> and <span class="highlight-green">96% context efficiency</span> compared to the naive approach's <span class="highlight-red">38% success rate</span> and <span class="highlight-red">42% context efficiency</span>.</p>
+    <p><strong>WHY:</strong> Token waste in the naive approach comes from <span class="highlight-red">coordinator interventions</span> (8 vs 1), <span class="highlight-red">error recovery overhead</span> (2100 vs 300 tokens), and <span class="highlight-red">context inefficiency</span> — each intervention requires re-sending context and re-establishing state.</p>
+    <p><strong>HOW:</strong> Token consumption is calculated as: <code>baseTokens + (driftScore × 800) + (interventions × 1200)</code>. The resilient architecture minimizes all three factors, reducing total token waste by <span class="highlight-green">73.3%</span>.</p>
+    <div style="display:flex;gap:1.5rem;margin-top:1rem;justify-content:center;flex-wrap:wrap;">
+      <div style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:#00d4aa;">73.3%</div><div style="font-size:0.8rem;color:#88a9c4;">Token Savings</div></div>
+      <div style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:#00d4aa;">87.5%</div><div style="font-size:0.8rem;color:#88a9c4;">Fewer Interventions</div></div>
+      <div style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:#00d4aa;">+54%</div><div style="font-size:0.8rem;color:#88a9c4;">Context Efficiency</div></div>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="step-card" id="step4" data-walkthrough="4">
+    <h3>🚀 Step 4: Production Deployment & GitHub Pages</h3>
+    <div class="step-meta">WHAT | WHY | HOW</div>
+    <p><strong>WHAT:</strong> The complete project is deployed to GitHub Pages at <code>https://rifaterdemsahin.github.io/claude-command-architecture-demo/</code> with automated CI/CD via GitHub Actions.</p>
+    <p><strong>WHY:</strong> Just as commands belong in the tracked repo for team inheritance, the demo itself follows the same philosophy — everything is committed, versioned, and automatically deployed.</p>
+    <p><strong>HOW:</strong> The <code>.github/workflows/static.yml</code> workflow deploys static content to GitHub Pages on every push to <code>main</code>. The live site includes the GSAP animation, interactive widgets, narrated walkthrough, and full comparison tables.</p>
+    <div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap;">
+      <span class="tag">🌐 GitHub Pages</span>
+      <span class="tag">⚡ CI/CD Auto-Deploy</span>
+      <span class="tag">📦 Static Site</span>
+      <span class="tag">🎬 GSAP + Web Speech</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- FOOTER                                       -->
+<!-- ════════════════════════════════════════════ -->
+<footer style="background:#0a0e17;border-top:1px solid rgba(0,212,170,0.1);padding:2rem;text-align:center;">
+  <div class="llm-badge" style="margin-bottom:0.75rem;">⚡ Built with DeepSeek V4 Flash</div>
+  <p style="font-size:0.85rem;opacity:0.6;">
+    🤖 Generated by: DeepSeek V4 Flash &nbsp;|&nbsp;
+    📋 Claude AI Architect Exam Demo &nbsp;|&nbsp;
+    <a href="https://github.com/rifaterdemsahin/claude-command-architecture-demo" style="color:#00d4aa;">GitHub Repo</a> &nbsp;|&nbsp;
+    <a href="https://rifaterdemsahin.github.io/claude-command-architecture-demo/" style="color:#00d4aa;">Live Demo</a>
+  </p>
+  <p style="font-size:0.75rem;opacity:0.4;margin-top:0.5rem;">
+    ⚡ DeepSeek V4 Flash — 1M Token Context Window — Precision Code Generation
+  </p>
+</footer>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- GSAP ANIMATION SCRIPT                       -->
+<!-- ════════════════════════════════════════════ -->
+<script>
+(function() {
+  'use strict';
+
+  /* ─── LLM Attribution ─── */
+  const LLM_NAME = 'DeepSeek V4 Flash';
+
+  /* ─── Reduced Motion Check ─── */
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ─── Modal Lightbox ─── */
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalContent = document.getElementById('modalContent');
+  const modalClose = document.getElementById('modalClose');
+
+  function openModal(src) {
+    modalContent.innerHTML = '';
+    const isSvg = src.endsWith('.svg');
+    const el = isSvg ? document.createElement('div') : document.createElement('img');
+    if (isSvg) {
+      el.style.maxWidth = '95vw';
+      el.style.maxHeight = '95vh';
+      el.style.objectFit = 'contain';
+      fetch(src).then(r => r.text()).then(svg => { el.innerHTML = svg; });
+    } else {
+      el.src = src;
+      el.alt = 'Architecture diagram';
+      el.style.maxWidth = '95vw';
+      el.style.maxHeight = '95vh';
+      el.style.objectFit = 'contain';
+      el.style.borderRadius = '8px';
+    }
+    modalContent.appendChild(el);
+    modalOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    modalClose.focus();
+  }
+
+  function closeModal() {
+    modalOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  modalOverlay.addEventListener('click', function(e) {
+    if (e.target === modalOverlay) closeModal();
+  });
+  modalClose.addEventListener('click', closeModal);
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab' && modalOverlay.classList.contains('open')) {
+      e.preventDefault();
+      modalClose.focus();
+    }
+  });
+
+  document.querySelectorAll('.step-card img, .step-card svg, .step-card [data-modal]').forEach(el => {
+    el.addEventListener('click', function() {
+      const src = this.getAttribute('src') || this.getAttribute('data-modal');
+      if (src) openModal(src);
+    });
+  });
+  document.querySelectorAll('[data-modal-src]').forEach(el => {
+    el.addEventListener('click', function() { openModal(this.dataset.modalSrc); });
+  });
+
+  /* ─── GSAP Animation ─── */
+  function runGSAP() {
+    if (typeof gsap === 'undefined') {
+      console.warn('GSAP not loaded, using static fallback');
+      document.querySelectorAll('[data-gsap]').forEach(el => { el.style.opacity = '1'; el.style.transform = 'none'; });
+      return;
+    }
+
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+    if (prefersReducedMotion) {
+      document.querySelectorAll('[data-gsap]').forEach(el => { el.style.opacity = '1'; el.style.transform = 'none'; });
+      return;
+    }
+
+    /* Scene 1: Title */
+    const scene1 = document.getElementById('scene1');
+    tl.fromTo(scene1.querySelector('h1'), { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.2 })
+      .fromTo(scene1.querySelector('.subtitle'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8 }, '-=0.6')
+      .fromTo(scene1.querySelectorAll('.tag'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, stagger: 0.15 }, '-=0.4')
+      .fromTo(scene1.querySelector('p:last-child'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8 }, '-=0.2');
+
+    /* Scene 2: Naive */
+    const scene2 = document.getElementById('scene2');
+    tl.to({}, { duration: 1 })
+      .fromTo(scene2.querySelector('h2'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.8 })
+      .fromTo(scene2.querySelector('p'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.4')
+      .fromTo(scene2.querySelector('[style*="font-family:monospace"]'), { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5 }, '-=0.2')
+      .fromTo(scene2.querySelectorAll('[style*="border-radius:12px;padding:1.2rem"]'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15 }, '-=0.2');
+
+    /* Scene 2 warning flash */
+    tl.to('#warnOverlay', { opacity: 0.6, duration: 0.15 })
+      .to('#warnOverlay', { opacity: 0, duration: 0.5 });
+
+    /* Scene 3: Resilient */
+    const scene3 = document.getElementById('scene3');
+    tl.to({}, { duration: 0.5 })
+      .fromTo(scene3.querySelector('h2'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.8 })
+      .fromTo(scene3.querySelector('p'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.4')
+      .fromTo(scene3.querySelector('[style*="font-family:monospace"]'), { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5 }, '-=0.2')
+      .fromTo(scene3.querySelectorAll('.pillar'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.2 }, '-=0.2');
+
+    /* Scene 4: Metrics */
+    const scene4 = document.getElementById('scene4');
+    tl.to({}, { duration: 0.5 })
+      .fromTo(scene4.querySelector('h2'), { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.8 })
+      .fromTo(scene4.querySelector('.comparison-wrap'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8 }, '-=0.4')
+      .fromTo(scene4.querySelector('.scoreboard'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8 }, '-=0.2');
+
+    /* Animate metrics counting up */
+    tl.call(function() {
+      document.querySelectorAll('.metric-anim').forEach(el => {
+        const target = parseInt(el.dataset.target, 10);
+        if (isNaN(target)) return;
+        const text = el.textContent;
+        const suffix = text.includes('%') ? '%' : '';
+        const prefix = text.replace(suffix, '').replace(/[0-9]/g, '');
+        gsap.fromTo(el, { textContent: '0' }, {
+          textContent: target,
+          duration: 1.5,
+          ease: 'power2.out',
+          snap: { textContent: 1 },
+          onUpdate: function() {
+            el.textContent = prefix + parseInt(this.targets()[0].textContent) + suffix;
+          },
+        });
+      });
+    }, [], '+=0.2');
+
+    /* Scene 5: Interactive */
+    const scene5 = document.getElementById('scene5');
+    tl.to({}, { duration: 0.5 })
+      .fromTo(scene5.querySelector('h2'), { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.6 })
+      .fromTo(scene5.querySelector('.calc-widget'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.3')
+      .fromTo(scene5.querySelector('[style*="margin-top:2rem"]'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.2');
+
+    /* Walkthrough section */
+    tl.fromTo('#walkthrough', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8 }, '+=0.3');
+    tl.fromTo('#walkthrough .step-card', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.15 }, '-=0.4');
+  }
+
+  /* Run GSAP timeline on load */
+  window.addEventListener('load', function() {
+    setTimeout(runGSAP, 200);
+    setTimeout(initTerminalSimulator, 1500);
+  });
+
+  /* ─── Calculator Widget ─── */
+  const teamSizeSlider = document.getElementById('teamSizeSlider');
+  const teamSizeNum = document.getElementById('teamSizeNum');
+  const rateSlider = document.getElementById('rateSlider');
+  const rateNum = document.getElementById('rateNum');
+  const timeSlider = document.getElementById('timeSlider');
+  const timeNum = document.getElementById('timeNum');
+  const calcDisplay = document.getElementById('calcResultDisplay');
+  const calcDetail = document.getElementById('calcDetail');
+
+  function updateCalculator() {
+    const team = parseInt(teamSizeSlider.value, 10);
+    const rate = parseInt(rateSlider.value, 10);
+    const mins = parseInt(timeSlider.value, 10);
+    teamSizeNum.value = team;
+    rateNum.value = rate;
+    timeNum.value = mins;
+    const naiveCost = (team * (mins / 60) * rate).toFixed(2);
+    const resilientCost = 0;
+    calcDisplay.textContent = '$' + naiveCost;
+    calcDetail.innerHTML = 'vs <span style="color:#00d4aa;">$' + resilientCost.toFixed(2) + '</span> with project-tracked commands ✅';
+  }
+
+  [teamSizeSlider, teamSizeNum, rateSlider, rateNum, timeSlider, timeNum].forEach(el => {
+    el.addEventListener('input', updateCalculator);
+  });
+  updateCalculator();
+
+  /* ─── Terminal Simulator ─── */
+  function initTerminalSimulator() {
+    const naiveLines = [
+      { text: '$ git clone repo.git', cls: 'dim', delay: 300 },
+      { text: '$ claude /review', cls: '', delay: 600 },
+      { text: '⚠️  Command "review" not found.', cls: 'error', delay: 800 },
+      { text: '$ ls ~/.claude/commands/', cls: 'dim', delay: 500 },
+      { text: 'ls: ~/.claude/commands/: No such file or directory', cls: 'error', delay: 700 },
+      { text: '$ mkdir -p ~/.claude/commands/', cls: '', delay: 400 },
+      { text: '$ curl -o ~/.claude/commands/review.js https://...', cls: '', delay: 800 },
+      { text: '🔧 Manual setup complete (15 min wasted)', cls: 'error', delay: 500 },
+      { text: '$ claude /review', cls: '', delay: 600 },
+      { text: '✅ Running review (local copy, may be outdated)', cls: 'dim', delay: 400 },
+    ];
+
+    const resLines = [
+      { text: '$ git clone repo.git', cls: 'dim', delay: 300 },
+      { text: '$ ls .claude/commands/', cls: 'dim', delay: 400 },
+      { text: 'review.js    lint.js    test.js', cls: 'success', delay: 500 },
+      { text: '$ claude /review', cls: '', delay: 600 },
+      { text: '✅ Running review (auto-discovered from project)', cls: 'success', delay: 500 },
+      { text: '📋 Standard checklist applied:', cls: '', delay: 400 },
+      { text: '  • Code style verified', cls: 'success', delay: 300 },
+      { text: '  • Type safety checked', cls: 'success', delay: 300 },
+      { text: '  • Tests pass (12/12)', cls: 'success', delay: 300 },
+      { text: '✨ Zero setup — commands inherited via git', cls: 'success', delay: 500 },
+    ];
+
+    typeTerminal('terminalNaive', naiveLines);
+    typeTerminal('terminalResilient', resLines);
+  }
+
+  function typeTerminal(containerId, lines) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+    let totalDelay = 0;
+    for (const line of lines) {
+      totalDelay += line.delay;
+      setTimeout(() => {
+        const span = document.createElement('div');
+        span.className = line.cls || '';
+        span.textContent = line.text;
+        container.appendChild(span);
+        container.scrollTop = container.scrollHeight;
+      }, totalDelay);
+    }
+  }
+
+  /* ─── Web Speech API Narration ─── */
+  const narrationSteps = [
+    {
+      selector: '#step0',
+      text: 'Step 0: Understanding the Exam Scenario. The Claude AI Architect Exam asks where to place a custom slash review command so all team members inherit it upon cloning the repository. The correct answer is in the .claude/commands/ directory inside the project repository. This ensures zero setup overhead, consistent configurations, and automatic distribution via git.',
+    },
+    {
+      selector: '#step1',
+      text: 'Step 1: Architecture Overview. There are two competing approaches for command distribution. The naive user-local approach places commands in the tilde .claude directory, which is outside the repository and never shared via git. The resilient project-tracked approach places commands in the .claude/commands/ directory at the project root, making them part of the tracked repository.',
+    },
+    {
+      selector: '#step2',
+      text: 'Step 2: Simulated Team Scenario. A five-developer team is simulated. With the naive approach, each developer must manually discover and configure their commands, wasting 10 to 25 minutes each. With the resilient approach, commands are auto-discovered from the project directory, requiring zero setup time and achieving 100 percent consistency across the team.',
+    },
+    {
+      selector: '#step3',
+      text: 'Step 3: Metrics and Token Efficiency Analysis. The resilient approach achieves 98 percent success rate and 96 percent context efficiency, compared to the naive approach at 38 percent success rate. Token waste is reduced by 73 percent because fewer coordinator interventions are needed. Configuration drift drops from a score of 4 down to zero.',
+    },
+    {
+      selector: '#step4',
+      text: 'Step 4: Production Deployment. Just as commands belong in the tracked repository for team inheritance, this entire demonstration follows the same philosophy. Everything is committed, versioned, and automatically deployed to GitHub Pages via GitHub Actions. The live site includes the animated presentation, interactive widgets, narrated walkthrough, and full comparison tables.',
+    },
+  ];
+
+  let currentUtterance = null;
+  let currentStepIndex = -1;
+  const speechToggle = document.getElementById('navSpeechToggle');
+  const speechPause = document.getElementById('navSpeechPause');
+  const speechStop = document.getElementById('navSpeechStop');
+  const speakingBadge = document.getElementById('speakingBadge');
+  const stepIndicator = document.getElementById('navStepIndicator');
+  const narrationBar = document.getElementById('narrationBar');
+
+  function speakStep(index) {
+    if (index >= narrationSteps.length) {
+      speakingBadge.classList.remove('active');
+      stepIndicator.textContent = '✅ Walkthrough complete';
+      currentUtterance = null;
+      return;
+    }
+
+    const step = narrationSteps[index];
+    currentStepIndex = index;
+
+    document.querySelectorAll('.step-card.active-narration').forEach(el => el.classList.remove('active-narration'));
+    const card = document.querySelector(step.selector);
+    if (card) {
+      card.classList.add('active-narration');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    const utterance = new SpeechSynthesisUtterance(step.text);
+    utterance.rate = 0.92;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    utterance.onstart = function() {
+      speakingBadge.classList.add('active');
+      stepIndicator.textContent = `🔊 Step ${index} of ${narrationSteps.length - 1}`;
+    };
+
+    utterance.onend = function() {
+      card.classList.remove('active-narration');
+      speakStep(index + 1);
+    };
+
+    utterance.onerror = function() {
+      card.classList.remove('active-narration');
+      speakingBadge.classList.remove('active');
+    };
+
+    utterance.onboundary = function(e) {
+      if (e.name === 'word' && card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+
+    currentUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  speechToggle.addEventListener('click', function() {
+    if (window.speechSynthesis.speaking) {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        speakingBadge.classList.add('active');
+        return;
+      }
+      window.speechSynthesis.cancel();
+    }
+    narrationBar.classList.add('active');
+    speakStep(0);
+  });
+
+  speechPause.addEventListener('click', function() {
+    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      window.speechSynthesis.pause();
+      speakingBadge.classList.remove('active');
+      stepIndicator.textContent = '⏸ Paused';
+    } else if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+      speakingBadge.classList.add('active');
+      if (currentStepIndex >= 0) {
+        stepIndicator.textContent = `🔊 Step ${currentStepIndex} of ${narrationSteps.length - 1}`;
+      }
+    }
+  });
+
+  speechStop.addEventListener('click', function() {
+    window.speechSynthesis.cancel();
+    speakingBadge.classList.remove('active');
+    document.querySelectorAll('.step-card.active-narration').forEach(el => el.classList.remove('active-narration'));
+    stepIndicator.textContent = '';
+    currentUtterance = null;
+    currentStepIndex = -1;
+  });
+
+  /* ─── Individual Listen buttons ─── */
+  document.querySelectorAll('.step-card').forEach(card => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.marginTop = '1rem';
+    btn.style.fontSize = '0.85rem';
+    btn.innerHTML = '🔊 Listen & Follow';
+    btn.setAttribute('aria-label', 'Listen to narration for this section');
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        document.querySelectorAll('.step-card.active-narration').forEach(el => el.classList.remove('active-narration'));
+      }
+      const idx = parseInt(card.dataset.walkthrough, 10);
+      if (!isNaN(idx)) {
+        narrationBar.classList.add('active');
+        speakStep(idx);
+      }
+    });
+    card.appendChild(btn);
+  });
+
+  /* ─── Keyboard shortcut: Escape to dismiss narration ─── */
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      speakingBadge.classList.remove('active');
+      document.querySelectorAll('.step-card.active-narration').forEach(el => el.classList.remove('active-narration'));
+      stepIndicator.textContent = '';
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

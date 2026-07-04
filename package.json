@@ -1,0 +1,18 @@
+{
+  "name": "claude-command-architecture-demo",
+  "version": "1.0.0",
+  "description": "Architectural demonstration: Why .claude/commands/ belongs in the project repo (Claude AI Architect Exam)",
+  "type": "module",
+  "keywords": ["claude-code", "slash-commands", "architecture", "exam-demo", "claude-architect"],
+  "license": "MIT",
+  "scripts": {
+    "start": "node demo.js",
+    "naive": "node demo.js --naive",
+    "resilient": "node demo.js --resilient",
+    "benchmark": "node demo.js --benchmark",
+    "demo": "node demo.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

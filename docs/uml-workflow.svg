@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" font-family="system-ui, sans-serif" style="background:#0a0e17;">
+  <style>
+    .actor { fill: #00d4aa; font-size: 12px; font-weight: bold; }
+    .actor-line { stroke: #00d4aa; stroke-width: 2; stroke-dasharray: 4,3; }
+    .msg { fill: #c8d6e5; font-size: 10px; }
+    .msg-arrow { stroke: #88a9c4; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .msg-arrow-error { stroke: #e94560; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .msg-arrow-res { stroke: #00d4aa; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .self-arrow { stroke: #f0c040; stroke-width: 1.5; fill: none; }
+    .label { fill: #88a9c4; font-size: 9px; }
+    .error-box { fill: rgba(233,69,96,0.1); stroke: #e94560; stroke-width: 1; rx: 6; }
+    .success-box { fill: rgba(0,212,170,0.1); stroke: #00d4aa; stroke-width: 1; rx: 6; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#88a9c4"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="25" text-anchor="middle" fill="#00d4aa" font-size="16" font-weight="bold">🔄 Runtime Sequence Diagram — Error Recovery & Escalation Flow</text>
+
+  <!-- Actors -->
+  <text x="80" y="65" class="actor" text-anchor="middle">Coordinator</text>
+  <line x1="80" y1="70" x2="80" y2="650" class="actor-line"/>
+
+  <text x="280" y="65" class="actor" text-anchor="middle">Manager</text>
+  <line x1="280" y1="70" x2="280" y2="650" class="actor-line"/>
+
+  <text x="480" y="65" class="actor" text-anchor="middle">ClaudeCodeAPI</text>
+  <line x1="480" y1="70" x2="480" y2="650" class="actor-line"/>
+
+  <text x="680" y="65" class="actor" text-anchor="middle">GitService</text>
+  <line x1="680" y1="70" x2="680" y2="650" class="actor-line"/>
+
+  <text x="830" y="65" class="actor" text-anchor="middle">FileSystem</text>
+  <line x1="830" y1="70" x2="830" y2="650" class="actor-line"/>
+
+  <!-- Messages -->
+  <!-- 1. Coordinator calls process -->
+  <line x1="80" y1="90" x2="275" y2="90" class="msg-arrow"/>
+  <text x="120" y="85" class="msg">process(team)</text>
+
+  <!-- 2. Manager tries to discover -->
+  <line x1="280" y1="110" x2="475" y2="110" class="msg-arrow"/>
+  <text x="310" y="105" class="msg">discoverCommands(paths)</text>
+
+  <!-- 3. API returns empty (naive scenario) -->
+  <line x1="480" y1="130" x2="285" y2="130" class="msg-arrow"/>
+  <text x="320" y="125" class="label">[] (empty)</text>
+
+  <!-- 4. Manager falls back to glob -->
+  <line x1="280" y1="150" x2="825" y2="150" class="msg-arrow"/>
+  <text x="450" y="145" class="msg">glob('**/.claude/commands/*')</text>
+
+  <!-- 5. Filesystem returns empty -->
+  <line x1="830" y1="170" x2="285" y2="170" class="msg-arrow"/>
+  <text x="450" y="165" class="label">[] (not found)</text>
+
+  <!-- 6. Error / Recovery -->
+  <rect x="285" y="185" width="180" height="50" class="error-box"/>
+  <text x="375" y="207" text-anchor="middle" class="msg" fill="#e94560">⚠️ TransientError</text>
+  <text x="375" y="222" text-anchor="middle" class="msg" fill="#e94560">discovery failed</text>
+
+  <!-- 7. Retry -->
+  <path d="M 375 235 Q 340 250 375 265 Q 410 280 375 290" class="self-arrow" fill="none"/>
+  <text x="295" y="275" class="label">retry(1)</text>
+
+  <!-- 8. API success -->
+  <line x1="280" y1="310" x2="475" y2="310" class="msg-arrow"/>
+  <text x="310" y="305" class="msg">discoverCommands(paths)</text>
+
+  <!-- 9. API returns commands -->
+  <line x1="480" y1="330" x2="285" y2="330" class="msg-arrow-res"/>
+  <text x="320" y="325" class="msg">[review.js] ✅</text>
+
+  <!-- 10. Register command -->
+  <line x1="280" y1="350" x2="475" y2="350" class="msg-arrow"/>
+  <text x="310" y="345" class="msg">registerCommand('review', path)</text>
+
+  <line x1="480" y1="370" x2="285" y2="370" class="msg-arrow-res"/>
+  <text x="330" y="365" class="msg">true (registered)</text>
+
+  <!-- 11. Return result -->
+  <line x1="280" y1="395" x2="85" y2="395" class="msg-arrow-res"/>
+  <text x="120" y="390" class="msg">ResilientResult ✅</text>
+
+  <!-- Summary boxes -->
+  <rect x="60" y="430" width="780" height="50" class="success-box"/>
+  <text x="450" y="452" text-anchor="middle" class="msg" fill="#00d4aa">✅ Resilient: Local retry + structured recovery. Zero coordinator interventions required.</text>
+  <text x="450" y="468" text-anchor="middle" class="msg" fill="#00d4aa">Naive: Raw throws → coordinator must intervene → more token waste + context loss.</text>
+
+  <text x="450" y="520" text-anchor="middle" class="msg" fill="#88a9c4" font-size="10px">⚡ DeepSeek V4 Flash — Local recovery loops prevent unnecessary coordinator escalations</text>
+</svg>

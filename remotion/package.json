@@ -1,0 +1,17 @@
+{
+  "name": "claude-command-architecture-remotion",
+  "version": "1.0.0",
+  "description": "Remotion compositions for Claude Command Architecture Demo videos",
+  "type": "module",
+  "scripts": {
+    "start": "remotion studio",
+    "render": "remotion render src/Root.js FullVideo out/full-video.mp4",
+    "render:all": "remotion render src/Root.js FullVideo out/full-video.mp4"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "remotion": "^4.0.0",
+    "@remotion/cli": "^4.0.0"
+  }
+}
